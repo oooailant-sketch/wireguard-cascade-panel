@@ -41,6 +41,8 @@ net.netfilter.nf_conntrack_tcp_timeout_established=7200
 
 ## Сервер B
 
+Пошаговая инструкция с пакетами, ключами и запуском: [SERVER_B_RU.md](SERVER_B_RU.md).
+
 /etc/wireguard/wg1.conf
 ```
 [Interface]
@@ -170,6 +172,7 @@ table inet filter {
   }
   chain forward {
     type filter hook forward priority 0; policy drop;
+    iifname "wg0" meta mark 0x1 oifname != "wg1" drop
     ct state established,related accept
     ct state invalid drop
     iifname "wg0" oifname { "wg1", "eth0" } accept

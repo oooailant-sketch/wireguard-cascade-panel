@@ -1,0 +1,14 @@
+[Unit]
+Description=WG cascade panel
+After=network-online.target wg-quick@wg0.service
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/wgpanel/wgpanel.py
+Environment=WGPANEL_BIND=127.0.0.1
+Environment=WGPANEL_PORT=8080
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

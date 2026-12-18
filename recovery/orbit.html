@@ -55,42 +55,6 @@ function globe(){
  c.restore();glow(-160,-174,94,'#34fcff88');
  for(const a of angles){orbit(a,0,pi);for(const t of [.2,2.77]){let x=368*Math.cos(t)*Math.cos(a)-84*Math.sin(t)*Math.sin(a),y=368*Math.cos(t)*Math.sin(a)+84*Math.sin(t)*Math.cos(a);glow(x,y,23,'#18fff9');circ(x,y,5,'#dcffff')}}
 }
-function show(title,html){$('caption').textContent=title;$('inside').innerHTML=html;$('modal').showModal()}
-$('close').onclick=()=>$('modal').close();
-$('add').onclick=()=>{
- show('Добавить сервер','<form id="plan"><label>Название<input name="name" required maxlength="45" placeholder="Например, резерв 2"></label><label>Новый IPv4<input name="ip" required inputmode="decimal" placeholder="192.0.2.10"></label><label>Назначение<select name="role"><option>Основной</option><option>Резерв</option><option>AmneziaWG</option></select></label><small>План на время просмотра. Сервер не подключается, DNS не меняется.</small><output></output><button class="primary">Добавить на схему</button></form>');
- $('plan').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),host=f.get('ip').trim(),name=f.get('name').trim();
- if(!name||host.split('.').length!==4||!host.split('.').every(p=>/^(0|[1-9][0-9]{0,2})$/.test(p)&&+p<=255)||[...state.servers,...custom].some(s=>s.entries?.some(p=>p[0]===host)||host===s.host_address)){e.target.querySelector('output').textContent='Проверьте имя и уникальный IPv4';return}
- custom.push({id:'lab-'+custom.length,name:name+' · '+f.get('role'),draft:true,entries:[[host,null]]});$('modal').close();render();$('nodes').lastElementChild.scrollIntoView({block:'nearest'})}
-};
-$('restore').onclick=()=>{
- if(!preview){location.assign('/');return}
- show('Восстановление','<p>В установленной панели откроется защищённый мастер загрузки архива.</p><p class="muted">В демонстрации нельзя передавать базы, ключи или пароли.</p>'+(location.protocol!=='file:'?'<p><a href="/">Войти в мастер</a></p>':''))
-};
-$('diag').onclick=()=>show('Диагностика','<p>'+(preview?'Сбой резервирования показан для примера.':'Состояние резервирования не получено.')+'</p>'+state.servers.map(s=>'<p><b>'+esc(s.name)+'</b><br>'+esc(state.exits.find(e=>e.server_id===s.id)?.note||(s.status==='ok'?'На связи':'Нет данных'))+'</p>').join(''));
-$('privacy').onclick=()=>{privacy=!privacy;render()};
-$('search').oninput=()=>{if(page==='overview'){page='list';render()}else renderPeople()};
-$('people').onclick=e=>{let b=e.target.closest('[data-client]');if(!b)return;expanded=expanded===b.dataset.client?'':b.dataset.client;renderPeople()};
-$('filters').onclick=e=>{let b=e.target.closest('[data-filter]');if(!b)return;filter=b.dataset.filter;expanded='';if(page==='overview')page='list';$('people').scrollTop=0;render()};
-for(let b of document.querySelectorAll('nav button')){b.insertAdjacentHTML('afterbegin',icon(b.dataset.page));b.onclick=()=>{page=b.dataset.page;render()}}
-document.querySelector('.search').insertAdjacentHTML('afterbegin',icon('search'));document.querySelector('#reserve h3').insertAdjacentHTML('afterbegin',icon('swap'));
-for(const k of ['minus','plus','auto'])$(k).onclick=()=>{zoom=k==='auto'?1:Math.max(.9,Math.min(1.1,zoom+(k==='plus'?.05:-.05)));$('net').style.setProperty('--z',zoom);requestAnimationFrame(wires)};
-$('people').onscroll=wires;window.addEventListener('resize',wires);new ResizeObserver(wires).observe($('net'));
-async function refresh(){
- $('refresh').disabled=true;$('refresh').textContent='Проверяю…';
- try{
- if(preview){state=example();$('mode').textContent='Демонстрация · данные для примера'}
- else{
- const response=await fetch('/api/topology',{headers:{'X-Recovery':csrf},cache:'no-store',signal:AbortSignal.timeout(10000)});
- if(response.status===401){location.reload();return}
- if(!response.ok)throw Error();const result=await response.json();if(!['clients','devices','links','servers','exits'].every(k=>Array.isArray(result[k])))throw Error();state=result;
- $('mode').textContent='Снимок получен в '+new Date().toLocaleTimeString('ru-RU')
- }
- }catch{state={clients:[],devices:[],links:[],servers:[],exits:[]};$('mode').textContent='Нет связи с источником данных'}
- $('refresh').innerHTML=icon('refresh')+(preview?'Обновить пример':'Проверить');$('refresh').disabled=false;render()
-}
-$('refresh').onclick=refresh;refresh();
-</script></html>
 globe();
 const preview=location.protocol==='file:'||location.pathname==='/demo';
 const csrf='__AKAPU_SESSION__';
@@ -165,5 +129,39 @@ function wires(){
  if(innerWidth>980)for(const e of state.exits.filter(e=>e.internet_verified)){let r=nodes.get(String(e.server_id)),g=$('sphere').getBoundingClientRect();if(r)line(r.right-base.left,r.top-base.top+r.height*.4,g.left-base.left+g.width*.22,g.top-base.top+g.height*.62,'out')}
  canvas.innerHTML=paths;
 }
-
-
+function show(title,html){$('caption').textContent=title;$('inside').innerHTML=html;$('modal').showModal()}
+$('close').onclick=()=>$('modal').close();
+$('add').onclick=()=>{
+ show('Добавить сервер','<form id="plan"><label>Название<input name="name" required maxlength="45" placeholder="Например, резерв 2"></label><label>Новый IPv4<input name="ip" required inputmode="decimal" placeholder="192.0.2.10"></label><label>Назначение<select name="role"><option>Основной</option><option>Резерв</option><option>AmneziaWG</option></select></label><small>План на время просмотра. Сервер не подключается, DNS не меняется.</small><output></output><button class="primary">Добавить на схему</button></form>');
+ $('plan').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),host=f.get('ip').trim(),name=f.get('name').trim();
+ if(!name||host.split('.').length!==4||!host.split('.').every(p=>/^(0|[1-9][0-9]{0,2})$/.test(p)&&+p<=255)||[...state.servers,...custom].some(s=>s.entries?.some(p=>p[0]===host)||host===s.host_address)){e.target.querySelector('output').textContent='Проверьте имя и уникальный IPv4';return}
+ custom.push({id:'lab-'+custom.length,name:name+' · '+f.get('role'),draft:true,entries:[[host,null]]});$('modal').close();render();$('nodes').lastElementChild.scrollIntoView({block:'nearest'})}
+};
+$('restore').onclick=()=>{
+ if(!preview){location.assign('/');return}
+ show('Восстановление','<p>В установленной панели откроется защищённый мастер загрузки архива.</p><p class="muted">В демонстрации нельзя передавать базы, ключи или пароли.</p>'+(location.protocol!=='file:'?'<p><a href="/">Войти в мастер</a></p>':''))
+};
+$('diag').onclick=()=>show('Диагностика','<p>'+(preview?'Сбой резервирования показан для примера.':'Состояние резервирования не получено.')+'</p>'+state.servers.map(s=>'<p><b>'+esc(s.name)+'</b><br>'+esc(state.exits.find(e=>e.server_id===s.id)?.note||(s.status==='ok'?'На связи':'Нет данных'))+'</p>').join(''));
+$('privacy').onclick=()=>{privacy=!privacy;render()};
+$('search').oninput=()=>{if(page==='overview'){page='list';render()}else renderPeople()};
+$('people').onclick=e=>{let b=e.target.closest('[data-client]');if(!b)return;expanded=expanded===b.dataset.client?'':b.dataset.client;renderPeople()};
+$('filters').onclick=e=>{let b=e.target.closest('[data-filter]');if(!b)return;filter=b.dataset.filter;expanded='';if(page==='overview')page='list';$('people').scrollTop=0;render()};
+for(let b of document.querySelectorAll('nav button')){b.insertAdjacentHTML('afterbegin',icon(b.dataset.page));b.onclick=()=>{page=b.dataset.page;render()}}
+document.querySelector('.search').insertAdjacentHTML('afterbegin',icon('search'));document.querySelector('#reserve h3').insertAdjacentHTML('afterbegin',icon('swap'));
+for(const k of ['minus','plus','auto'])$(k).onclick=()=>{zoom=k==='auto'?1:Math.max(.9,Math.min(1.1,zoom+(k==='plus'?.05:-.05)));$('net').style.setProperty('--z',zoom);requestAnimationFrame(wires)};
+$('people').onscroll=wires;window.addEventListener('resize',wires);new ResizeObserver(wires).observe($('net'));
+async function refresh(){
+ $('refresh').disabled=true;$('refresh').textContent='Проверяю…';
+ try{
+ if(preview){state=example();$('mode').textContent='Демонстрация · данные для примера'}
+ else{
+ const response=await fetch('/api/topology',{headers:{'X-Recovery':csrf},cache:'no-store',signal:AbortSignal.timeout(10000)});
+ if(response.status===401){location.reload();return}
+ if(!response.ok)throw Error();const result=await response.json();if(!['clients','devices','links','servers','exits'].every(k=>Array.isArray(result[k])))throw Error();state=result;
+ $('mode').textContent='Снимок получен в '+new Date().toLocaleTimeString('ru-RU')
+ }
+ }catch{state={clients:[],devices:[],links:[],servers:[],exits:[]};$('mode').textContent='Нет связи с источником данных'}
+ $('refresh').innerHTML=icon('refresh')+(preview?'Обновить пример':'Проверить');$('refresh').disabled=false;render()
+}
+$('refresh').onclick=refresh;refresh();
+</script></html>

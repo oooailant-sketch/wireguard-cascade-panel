@@ -19,6 +19,19 @@ jobs:
           bash -n install-lab.sh
           bash install-lab.sh --test
           CHECK_AGE=1 /usr/bin/python3 -I lab.py --test
+      - name: Install and restart the isolated service on a disposable VM
+        run: |
+          cd recovery
+          export XDG_RUNTIME_DIR=/run/user/$(id -u)
+          sudo systemctl start user@$(id -u).service
+          /usr/bin/python3 -c 'import secrets; pw=secrets.token_urlsafe(24); print(pw); print(pw)' | /usr/bin/python3 -I lab.py --init
+          trap 'systemctl --user stop akapu-orbit-lab.service' EXIT
+          bash install-lab.sh
+          bash install-lab.sh
+          systemctl --user is-active akapu-orbit-lab.service
+          curl --noproxy '*' -fsS --resolve lab.akapu.ru:1990:127.0.0.1 http://lab.akapu.ru:1990/demo -o installed.html
+          cmp installed.html orbit.html
+          systemctl --user stop akapu-orbit-lab.service
       - name: Check HTTP and rendered desktop and phone layouts in Chrome
         run: |
           cd recovery

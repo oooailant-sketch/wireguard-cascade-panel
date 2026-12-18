@@ -1,0 +1,59 @@
+name: Orbit lab
+on:
+  push:
+    branches: [lab/akapu-recovery-v2]
+    paths: ['recovery/**', '.github/workflows/orbit-lab.yml']
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate installer and recover disposable databases
+        run: |
+          cd recovery
+          bash -n install-lab.sh
+          bash install-lab.sh --test
+          CHECK_AGE=1 /usr/bin/python3 -I lab.py --test
+      - name: Check HTTP and rendered desktop and phone layouts in Chrome
+        run: |
+          cd recovery
+          /usr/bin/python3 -I lab.py &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 5 --retry-connrefused --noproxy '*' -fsS --resolve lab.akapu.ru:1990:127.0.0.1 http://lab.akapu.ru:1990/demo -o demo.html
+          cmp demo.html orbit.html
+          curl -fsS http://127.0.0.1:1990/ | grep -q 'Вход в Центр'
+          cat >>demo.html <<'TEST'
+          <script>
+          window.addEventListener('load',()=>{
+            function check(ok,msg){if(!ok){document.title='FAIL '+msg;throw Error(msg)}}
+            const el=id=>document.getElementById(id);
+            check(document.querySelectorAll('.person').length===8,'clients');
+            check(document.querySelectorAll('.node').length===3,'nodes');
+            check(document.documentElement.scrollWidth<=innerWidth+1,'layout');
+            el('privacy').click();
+            check(!el('nodes').innerText.includes('192.0.2.20'),'privacy');
+            document.querySelector('.person').click();
+            check(document.querySelector('.details'),'expand');
+            el('add').click();
+            el('plan').elements.name.value='Test';
+            el('plan').elements.ip.value='203.0.113.99';
+            el('plan').requestSubmit();
+            check(document.querySelectorAll('.node').length===4,'new node');
+            el('restore').click();
+            check(el('modal').open,'restore');
+            document.title='ORBIT_OK';
+          });
+          </script>
+          TEST
+          for size in 1774,900 1440,900 1024,768 390,844; do
+            echo "$size"
+            google-chrome --headless --disable-gpu --window-size="$size" --virtual-time-budget=1200 --dump-dom "file://$PWD/demo.html" > rendered.html
+            grep -o '<title>[^<]*' rendered.html
+            grep -q '<title>ORBIT_OK</title>' rendered.html
+          done

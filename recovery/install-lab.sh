@@ -11,7 +11,7 @@ case "${1:-}" in
   '') test_only=0 ;;
   *) die 'Usage: bash install-lab.sh [--test]' ;;
 esac
-rev=830a7bf3b03131b2aed2c080b502cb951a304a96
+rev=9ac4b4153c046a7830cd1f1e0b3d0072f315d515
 dest=$HOME/.local/share/akapu-orbit/$rev
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -26,7 +26,7 @@ done
 cat >SHA256SUMS <<'HASHES'
 5206018cd9f5cd3a6a0d83ca6dc219936ce1e5295f0bd80209a2c10acd175b84  lab.py
 d722955e6edf13cbfa767ae05cba546a102563bf0a5145611306b7d3a1a82027  install.sh
-a1e9cd45f89eb3b2a7fddf256fc978275537011e934144a5ba49ef3c7f474046  orbit.html
+7ef3b54c64b0aba6a5bd6d5cf84383ac587eb54508d4394df16366ed1d3949dc  orbit.html
 HASHES
 sha256sum -c SHA256SUMS
 CHECK_AGE=1 /usr/bin/python3 -I lab.py --test

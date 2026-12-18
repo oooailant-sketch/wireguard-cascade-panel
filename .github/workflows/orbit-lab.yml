@@ -31,6 +31,9 @@ jobs:
           systemctl --user is-active akapu-orbit-lab.service
           curl --noproxy '*' -fsS --resolve lab.akapu.ru:1990:127.0.0.1 http://lab.akapu.ru:1990/demo -o installed.html
           cmp installed.html orbit.html
+          google-chrome --headless --disable-gpu --virtual-time-budget=1200 --dump-dom http://lab.akapu.localhost:1990/demo > local-alias.html
+          grep -q 'class="person"' local-alias.html
+          grep -q 'data-node="main"' local-alias.html
           systemctl --user stop akapu-orbit-lab.service
       - name: Check HTTP and rendered desktop and phone layouts in Chrome
         run: |
